@@ -137,22 +137,40 @@
     }
     .sheet-status.dirty { color: var(--warn); font-weight: 600; }
     .sheet-status.saved { color: var(--accent); }
+    .editor-wrap {
+      display: grid;
+      position: relative;
+      width: 100%;
+    }
+    .editor-mirror,
     .doc-editor {
+      grid-area: 1 / 1 / 2 / 2;
       width: 100%;
       min-height: 68vh;
-      border: none;
-      outline: none;
-      resize: none;
-      background: transparent;
-      color: var(--ink);
       font-family: inherit;
       font-size: var(--editor-size);
       line-height: 1.9;
       letter-spacing: 0.2px;
       padding: 0;
       margin: 0;
-      overflow: hidden;
       word-break: break-word;
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .editor-mirror {
+      visibility: hidden;
+      pointer-events: none;
+      user-select: none;
+      padding-bottom: 48px;
+    }
+    .doc-editor {
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--ink);
+      overflow: hidden;
+      height: 100%;
     }
     .panel {
       display: none;
@@ -323,12 +341,15 @@
         <div class="sheet-title" id="chTitle">加载中…</div>
         <div class="sheet-status" id="saveStatus">—</div>
       </div>
-      <textarea
-        class="doc-editor"
-        id="editor"
-        spellcheck="false"
-        placeholder="点这里直接改字，像写文档一样自然……"
-      ></textarea>
+      <div class="editor-wrap">
+        <div class="editor-mirror" id="editorMirror" aria-hidden="true"></div>
+        <textarea
+          class="doc-editor"
+          id="editor"
+          spellcheck="false"
+          placeholder="点这里直接改字，像写文档一样自然……"
+        ></textarea>
+      </div>
     </article>
   </main>
 
@@ -406,16 +427,10 @@
     let lastWinWidth = window.innerWidth;
 
     function autoGrow() {
-      const sheet = editor.closest('.sheet');
-      const prevSheetH = sheet ? sheet.offsetHeight : 0;
-      const prevH = editor.style.height;
-      if (sheet && prevSheetH) sheet.style.minHeight = prevSheetH + 'px';
-      editor.style.height = 'auto';
-      const nextH = Math.max(editor.scrollHeight + 48, window.innerHeight * 0.68) + 'px';
-      editor.style.height = nextH;
-      if (sheet) sheet.style.minHeight = '';
-      // 仅在高度真的变小且非初始化时避免无意义滚动干扰，不再强行 window.scrollTo
-      void prevH;
+      const mirror = $('editorMirror');
+      if (!mirror) return;
+      // 使用 CSS Grid 镜像撑高，绝不改 textarea 的 style.height='auto'，彻底杜绝 iOS Safari 输入/删字跳回页首
+      mirror.textContent = (editor.value || '') + '\n';
     }
 
     // ---------- 字号调节 ----------
@@ -752,8 +767,9 @@
       }
     }
 
-    function renderChips() {
+    function renderChips(scrollChip = false) {
       const box = $('chapterChips');
+      const prevScrollLeft = box.scrollLeft;
       box.innerHTML = '';
       chapters.forEach((ch, idx) => {
         const b = document.createElement('button');
@@ -764,8 +780,12 @@
         };
         box.appendChild(b);
       });
-      const active = box.children[curIdx];
-      if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      if (scrollChip) {
+        const active = box.children[curIdx];
+        if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      } else {
+        box.scrollLeft = prevScrollLeft;
+      }
     }
 
     function selectChapter(idx) {
@@ -788,7 +808,7 @@
       editor.value = text;
       isProgrammatic = false;
       resetHistory(text);
-      renderChips();
+      renderChips(true);
       updateWordCounts();
       updateStatus();
       $('btnPrev').disabled = curIdx === 0;

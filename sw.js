@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zj-edit-v3';
+const CACHE_NAME = 'zj-edit-v4';
 const ASSETS = [
   './',
   './index.html',
