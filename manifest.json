@@ -1,0 +1,9 @@
+{
+  "name": "周景·万物加零 云端改稿",
+  "short_name": "周景改稿",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#f7f4ee",
+  "lang": "zh-CN"
+}

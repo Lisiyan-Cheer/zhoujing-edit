@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#f7f4ee">
+  <link rel="manifest" href="./manifest.json">
   <title>《周景·万物加零》云端改稿</title>
   <style>
     :root {
@@ -14,8 +16,9 @@
       --muted: #7a7267;
       --line: #e4ddd0;
       --accent: #2c6e49;
-      --accent-soft: #e6f2eb;
       --warn: #b8621b;
+      --danger: #b43c2a;
+      --editor-size: 17px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -28,6 +31,7 @@
       position: sticky; top: 0; z-index: 30;
       background: rgba(247, 244, 238, 0.96);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
       padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
     }
@@ -36,34 +40,49 @@
       gap: 6px; margin-bottom: 8px;
     }
     .tool-left, .tool-right {
-      display: flex; align-items: center; gap: 6px;
+      display: flex; align-items: center; gap: 5px;
     }
-    .icon-btn {
+    .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 3px;
       border: 1px solid var(--line);
       background: var(--paper);
       color: var(--ink);
       border-radius: 10px;
-      padding: 6px 10px;
+      padding: 6px 9px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       line-height: 1.2;
-      transition: background 0.12s, opacity 0.12s;
+      transition: transform 0.1s, opacity 0.12s;
     }
-    .icon-btn:active:not(:disabled) { transform: scale(0.97); }
-    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .icon-btn.primary {
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
     }
-    .icon-btn.ghost {
+    .btn.ghost {
       background: transparent;
       border-color: transparent;
       color: var(--muted);
       padding: 6px 7px;
+    }
+    .font-ctrl {
+      display: inline-flex; align-items: center;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .font-ctrl button {
+      border: none; background: transparent; color: var(--ink);
+      padding: 6px 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .font-ctrl span {
+      font-size: 12px; color: var(--muted); min-width: 30px; text-align: center;
+      user-select: none;
     }
     .chips {
       display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
@@ -93,14 +112,14 @@
     main {
       max-width: 740px;
       margin: 0 auto;
-      padding: 12px 10px 88px;
+      padding: 12px 10px 150px;
     }
     .sheet {
       background: var(--paper);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px 16px 28px;
-      min-height: calc(100vh - 170px);
+      padding: 14px 16px 32px;
+      min-height: calc(100vh - 180px);
       box-shadow: 0 2px 12px rgba(34, 31, 26, 0.04);
     }
     .sheet-head {
@@ -114,7 +133,7 @@
       font-size: 17px; font-weight: 700;
     }
     .sheet-status {
-      font-size: 12px; color: var(--muted); white-space: nowrap;
+      font-size: 11.5px; color: var(--muted); white-space: nowrap; text-align: right;
     }
     .sheet-status.dirty { color: var(--warn); font-weight: 600; }
     .sheet-status.saved { color: var(--accent); }
@@ -127,7 +146,7 @@
       background: transparent;
       color: var(--ink);
       font-family: inherit;
-      font-size: 17px;
+      font-size: var(--editor-size);
       line-height: 1.9;
       letter-spacing: 0.2px;
       padding: 0;
@@ -145,8 +164,8 @@
       font-size: 14px;
     }
     .panel.show { display: block; }
-    .panel h3 { margin: 0 0 8px; font-size: 15px; }
-    .panel p { margin: 6px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .panel h3 { margin: 0 0 6px; font-size: 15px; }
+    .panel p { margin: 5px 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
     .panel input[type="password"], .panel input[type="text"] {
       width: 100%;
       border: 1px solid var(--line);
@@ -158,19 +177,83 @@
       background: #fff;
     }
     .panel-row {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+      display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px;
     }
+    .snap-list {
+      margin-top: 10px;
+      border-top: 1px dashed var(--line);
+      padding-top: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .snap-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 0;
+      border-bottom: 1px solid #f2ede3;
+      font-size: 12.5px;
+    }
+    .snap-item:last-child { border-bottom: none; }
+    .snap-info { color: var(--muted); }
+    .snap-info strong { color: var(--ink); font-weight: 600; }
+
+    /* 偏下悬浮撤销/前进浮窗（可拖动，默认单手大拇指最顺手位置） */
+    .float-dock {
+      position: fixed;
+      right: 14px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(228, 221, 208, 0.95);
+      box-shadow: 0 8px 24px rgba(34, 31, 26, 0.14);
+      touch-action: none;
+      user-select: none;
+    }
+    .float-grip {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 0 3px 0 2px;
+      cursor: grab;
+      line-height: 1;
+    }
+    .float-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .float-btn:active:not(:disabled) { transform: scale(0.94); }
+    .float-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .float-btn.save {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
     .bottombar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
       background: rgba(247, 244, 238, 0.96);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--line);
       padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .meta { font-size: 12.5px; color: var(--muted); text-align: center; }
     .toast {
-      position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%);
+      position: fixed; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%);
       background: rgba(34, 31, 26, 0.92);
       color: #fff;
       padding: 7px 14px;
@@ -188,40 +271,50 @@
   <header class="topbar">
     <div class="toolbar">
       <div class="tool-left">
-        <button class="icon-btn" id="btnUndo" onclick="undo()" disabled title="撤回 (Ctrl/Cmd+Z)">↶ 撤回</button>
-        <button class="icon-btn" id="btnRedo" onclick="redo()" disabled title="前进 (Ctrl/Cmd+Shift+Z)">↷ 前进</button>
+        <div class="font-ctrl" title="调节字号大小">
+          <button onclick="changeFont(-1)" aria-label="缩小字号">A-</button>
+          <span id="fontLabel">17</span>
+          <button onclick="changeFont(1)" aria-label="放大字号">A+</button>
+        </div>
+        <span class="meta" id="headCount">— 字</span>
       </div>
       <div class="tool-right">
-        <button class="icon-btn ghost" onclick="togglePanel('export')" title="导出或复制">导出</button>
-        <button class="icon-btn ghost" onclick="togglePanel('settings')" title="GitHub 同步设置">⚙</button>
-        <button class="icon-btn primary" id="btnSave" onclick="saveCurrent()">保存</button>
+        <button class="btn ghost" onclick="togglePanel('backup')">备份</button>
+        <button class="btn ghost" onclick="togglePanel('settings')">⚙</button>
+        <button class="btn primary" id="btnSaveTop" onclick="saveCurrent()">保存</button>
       </div>
     </div>
     <div class="chips" id="chapterChips"></div>
   </header>
 
   <main>
-    <section class="panel" id="panelExport">
-      <h3>复制 / 导出改稿</h3>
-      <p>所有修改都会自动存在手机本地，断网也不会丢。你可以直接复制当前章，或导出全部已修改章节。</p>
+    <section class="panel" id="panelBackup">
+      <h3>双保险备份 & 历史快照</h3>
+      <p id="persistHint">已开启 localStorage + IndexedDB 双写保护；切换 App、锁屏或关闭页面会自动强刷保存。</p>
       <div class="panel-row">
-        <button class="icon-btn primary" onclick="copyChapter()">复制当前章</button>
-        <button class="icon-btn" onclick="copyAllDirty()">复制全部修改章</button>
-        <button class="icon-btn" onclick="downloadChapter()">下载当前章 .md</button>
-        <button class="icon-btn" onclick="resetCurrentToRemote()" style="color:#a93221;">还原当前章</button>
-        <button class="icon-btn ghost" onclick="closePanels()">收起</button>
+        <button class="btn primary" onclick="copyChapter()">复制当前章</button>
+        <button class="btn" onclick="copyAllDirty()">复制全部修改章</button>
+        <button class="btn" onclick="downloadBackupJson()">导出备份包 .json</button>
+        <button class="btn" onclick="triggerImportJson()">导入恢复 .json</button>
+        <button class="btn" onclick="downloadChapter()">下载本章 .md</button>
+        <button class="btn" onclick="resetCurrentToRemote()" style="color:var(--danger);">还原云端原稿</button>
+        <button class="btn ghost" onclick="closePanels()">收起</button>
+      </div>
+      <input type="file" id="inpImport" accept=".json,application/json" style="display:none" onchange="handleImportJson(event)">
+      <div class="snap-list" id="snapList">
+        <p style="margin:0;">暂无历史快照（每次点击「保存」或持续改稿每分钟会自动留档）。</p>
       </div>
     </section>
 
     <section class="panel" id="panelSettings">
-      <h3>GitHub 直接同步（可选）</h3>
-      <p>填入一次 GitHub Fine-grained Token（仅勾选 <b>zhoujing-edit</b> 仓库的 Contents 读写权限），点右上角「保存」即可直接提交回 GitHub 原稿。</p>
+      <h3>GitHub 云端直写（防丢终极保险）</h3>
+      <p>建议填一次 Fine-grained Token（仅勾选 <b>zhoujing-edit</b> 仓库的 Contents 读写权限），之后点「保存」就会直接写入云端原稿，换手机也不丢。</p>
       <input type="text" id="inpRepo" placeholder="仓库，默认 Lisiyan-Cheer/zhoujing-edit">
-      <input type="password" id="inpToken" placeholder="粘贴 GitHub Token（只存在本机浏览器）">
+      <input type="password" id="inpToken" placeholder="粘贴 GitHub Token（只保存在本机）">
       <div class="panel-row">
-        <button class="icon-btn primary" onclick="saveSettings()">保存设置</button>
-        <button class="icon-btn" onclick="pullLatest()">拉取最新云端稿</button>
-        <button class="icon-btn ghost" onclick="closePanels()">收起</button>
+        <button class="btn primary" onclick="saveSettings()">保存设置</button>
+        <button class="btn" onclick="pullLatest()">拉取最新云端稿</button>
+        <button class="btn ghost" onclick="closePanels()">收起</button>
       </div>
     </section>
 
@@ -239,10 +332,18 @@
     </article>
   </main>
 
+  <!-- 偏下悬浮撤销/前进浮窗（可拖动） -->
+  <div class="float-dock" id="floatDock">
+    <span class="float-grip" id="floatGrip" title="按住拖动位置">⋮⋮</span>
+    <button class="float-btn" id="btnUndo" onclick="undo()" disabled>↶ 撤回</button>
+    <button class="float-btn" id="btnRedo" onclick="redo()" disabled>↷ 前进</button>
+    <button class="float-btn save" id="btnSaveFloat" onclick="saveCurrent()">保存</button>
+  </div>
+
   <nav class="bottombar">
-    <button class="icon-btn" id="btnPrev" onclick="stepChapter(-1)">← 上一章</button>
+    <button class="btn" id="btnPrev" onclick="stepChapter(-1)">← 上一章</button>
     <div class="meta" id="bottomMeta">—</div>
-    <button class="icon-btn primary" id="btnNext" onclick="stepChapter(1)">下一章 →</button>
+    <button class="btn primary" id="btnNext" onclick="stepChapter(1)">下一章 →</button>
   </nav>
 
   <div class="toast" id="toast"></div>
@@ -250,17 +351,27 @@
   <script src="./chapters_bundle.js"></script>
   <script>
     const LS_PREFIX = 'zj_doc_v1_';
+    const LS_META_PREFIX = 'zj_doc_meta_v2_';
     const LS_SETTINGS = 'zj_gh_settings_v1';
     const LS_CUR = 'zj_doc_cur_file';
+    const LS_FONT = 'zj_doc_font_size';
+    const LS_DOCK = 'zj_doc_dock_pos';
     const DEFAULT_REPO = 'Lisiyan-Cheer/zhoujing-edit';
 
+    const IDB_NAME = 'zj_review_db_v2';
+    const IDB_VERSION = 1;
+    let dbPromise = null;
+
     let chapters = []; // [{file, short, content}]
+    let draftCache = {}; // file -> {content, updatedAt}
     let curIdx = 0;
     let historyStack = [];
     let historyIdx = -1;
     let historyTimer = null;
     let autoSaveTimer = null;
+    let lastSnapAt = 0;
     let isProgrammatic = false;
+    let fontSize = 17;
 
     const $ = id => document.getElementById(id);
     const editor = $('editor');
@@ -270,38 +381,245 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2000);
     }
 
+    function fmtTime(ts) {
+      const d = new Date(ts || Date.now());
+      const p = n => String(n).padStart(2, '0');
+      return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    // 精确字数规则：汉字、标点各算 1 字；空格回车制表符不算；省略号（…… 或单个 …）算 2 字
     function countChars(text) {
-      return (text || '').replace(/\s+/g, '').length;
+      let s = (text || '').replace(/\s+/g, '');
+      s = s.replace(/……/g, 'XX').replace(/…/g, 'XX');
+      return Array.from(s).length;
+    }
+
+    function updateWordCounts() {
+      const n = countChars(editor.value);
+      $('headCount').textContent = `${n} 字`;
+      $('bottomMeta').textContent = `${n} 字 · ${curIdx + 1}/${chapters.length}`;
     }
 
     function autoGrow() {
       const scrollY = window.scrollY;
       editor.style.height = 'auto';
-      editor.style.height = Math.max(editor.scrollHeight + 40, window.innerHeight * 0.68) + 'px';
+      editor.style.height = Math.max(editor.scrollHeight + 48, window.innerHeight * 0.68) + 'px';
       window.scrollTo(0, scrollY);
     }
 
-    function getLocalDraft(file) {
-      return localStorage.getItem(LS_PREFIX + file);
-    }
-
-    function setLocalDraft(file, content) {
-      const remote = (chapters.find(c => c.file === file) || {}).content || '';
-      if (content === remote) {
-        localStorage.removeItem(LS_PREFIX + file);
-      } else {
-        localStorage.setItem(LS_PREFIX + file, content);
+    // ---------- 字号调节 ----------
+    function applyFontSize(sz, persist = true) {
+      fontSize = Math.max(13, Math.min(28, Number(sz) || 17));
+      document.documentElement.style.setProperty('--editor-size', fontSize + 'px');
+      $('fontLabel').textContent = String(fontSize);
+      autoGrow();
+      if (persist) {
+        try { localStorage.setItem(LS_FONT, String(fontSize)); } catch {}
+        idbPut('kv', { key: 'fontSize', val: fontSize }).catch(() => {});
       }
     }
 
+    function changeFont(delta) {
+      applyFontSize(fontSize + delta, true);
+      toast(`字号 ${fontSize}`);
+    }
+
+    // ---------- IndexedDB + localStorage 双保险存储 ----------
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts', { keyPath: 'file' });
+          if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots', { keyPath: 'id', autoIncrement: true });
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+      return dbPromise;
+    }
+
+    async function idbPut(storeName, value) {
+      const db = await openDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(value);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
+    async function idbDelete(storeName, key) {
+      const db = await openDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
+    async function idbGetAll(storeName) {
+      const db = await openDB();
+      if (!db) return [];
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        } catch { resolve([]); }
+      });
+    }
+
+    function readLSRecord(file) {
+      try {
+        const content = localStorage.getItem(LS_PREFIX + file);
+        if (content === null) return null;
+        const meta = JSON.parse(localStorage.getItem(LS_META_PREFIX + file) || '{}');
+        return { file, content, updatedAt: Number(meta.updatedAt) || 0 };
+      } catch {
+        return null;
+      }
+    }
+
+    async function loadAllDraftsDual() {
+      const idbList = await idbGetAll('drafts');
+      const idbMap = {};
+      for (const row of idbList) {
+        if (row && row.file && typeof row.content === 'string') {
+          idbMap[row.file] = { file: row.file, content: row.content, updatedAt: Number(row.updatedAt) || 0 };
+        }
+      }
+      const merged = {};
+      for (const ch of chapters) {
+        const lsRec = readLSRecord(ch.file);
+        const dbRec = idbMap[ch.file] || null;
+        if (lsRec && dbRec) {
+          merged[ch.file] = lsRec.updatedAt >= dbRec.updatedAt ? lsRec : dbRec;
+        } else if (lsRec) {
+          merged[ch.file] = lsRec;
+        } else if (dbRec) {
+          merged[ch.file] = dbRec;
+        }
+        // 自动互备补齐
+        if (merged[ch.file]) {
+          const rec = merged[ch.file];
+          try {
+            localStorage.setItem(LS_PREFIX + ch.file, rec.content);
+            localStorage.setItem(LS_META_PREFIX + ch.file, JSON.stringify({ updatedAt: rec.updatedAt }));
+          } catch {}
+          idbPut('drafts', rec).catch(() => {});
+        }
+      }
+      draftCache = merged;
+    }
+
+    function writeDraftDual(file, content, updatedAt = Date.now()) {
+      const remote = (chapters.find(c => c.file === file) || {}).content || '';
+      if (content === remote) {
+        delete draftCache[file];
+        try {
+          localStorage.removeItem(LS_PREFIX + file);
+          localStorage.removeItem(LS_META_PREFIX + file);
+        } catch {}
+        idbDelete('drafts', file).catch(() => {});
+        return;
+      }
+      const rec = { file, content, updatedAt };
+      draftCache[file] = rec;
+      try {
+        localStorage.setItem(LS_PREFIX + file, content);
+        localStorage.setItem(LS_META_PREFIX + file, JSON.stringify({ updatedAt }));
+      } catch {}
+      idbPut('drafts', rec).catch(() => {});
+    }
+
+    function getDraftContent(file) {
+      return draftCache[file] ? draftCache[file].content : null;
+    }
+
     function isDirty(file) {
-      const d = getLocalDraft(file);
+      const d = getDraftContent(file);
       return d !== null && d !== ((chapters.find(c => c.file === file) || {}).content || '');
     }
 
+    // 历史快照（保留最近 25 份）
+    async function saveSnapshot(file, content, reason = '手动保存') {
+      const db = await openDB();
+      if (!db) return;
+      const snap = {
+        file,
+        content,
+        reason,
+        chars: countChars(content),
+        createdAt: Date.now(),
+      };
+      await idbPut('snapshots', snap);
+      lastSnapAt = snap.createdAt;
+      const all = await idbGetAll('snapshots');
+      if (all.length > 25) {
+        all.sort((a, b) => a.createdAt - b.createdAt);
+        const drop = all.slice(0, all.length - 25);
+        for (const r of drop) await idbDelete('snapshots', r.id);
+      }
+    }
+
+    async function renderSnapshots() {
+      const list = (await idbGetAll('snapshots')).sort((a, b) => b.createdAt - a.createdAt);
+      const box = $('snapList');
+      if (!list.length) {
+        box.innerHTML = '<p style="margin:0;">暂无历史快照（每次点击「保存」或持续改稿每分钟会自动留档）。</p>';
+        return;
+      }
+      box.innerHTML = '';
+      for (const s of list) {
+        const row = document.createElement('div');
+        row.className = 'snap-item';
+        const info = document.createElement('div');
+        info.className = 'snap-info';
+        info.innerHTML = `<strong>${s.file.replace('.md', '')}</strong> · ${s.chars}字 · ${s.reason}<br>${fmtTime(s.createdAt)}`;
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.textContent = '恢复';
+        btn.onclick = () => restoreSnapshot(s);
+        row.append(info, btn);
+        box.appendChild(row);
+      }
+    }
+
+    function restoreSnapshot(snap) {
+      const idx = chapters.findIndex(c => c.file === snap.file);
+      if (idx < 0) return;
+      curIdx = idx;
+      localStorage.setItem(LS_CUR, snap.file);
+      isProgrammatic = true;
+      editor.value = snap.content;
+      isProgrammatic = false;
+      writeDraftDual(snap.file, snap.content, Date.now());
+      resetHistory(snap.content);
+      $('chTitle').textContent = chapters[curIdx].short;
+      renderChips();
+      updateWordCounts();
+      updateStatus(`已恢复快照 ${fmtTime(snap.createdAt)}`, 'dirty');
+      autoGrow();
+      closePanels();
+      toast('已恢复该时间点版本');
+    }
+
+    // ---------- 设置与面板 ----------
     function getSettings() {
       try {
         const s = JSON.parse(localStorage.getItem(LS_SETTINGS) || '{}');
@@ -314,19 +632,23 @@
     function saveSettings() {
       const repo = $('inpRepo').value.trim() || DEFAULT_REPO;
       const token = $('inpToken').value.trim();
-      localStorage.setItem(LS_SETTINGS, JSON.stringify({ repo, token }));
+      const obj = { repo, token };
+      try { localStorage.setItem(LS_SETTINGS, JSON.stringify(obj)); } catch {}
+      idbPut('kv', { key: 'ghSettings', val: obj }).catch(() => {});
       closePanels();
-      toast(token ? '已保存 GitHub 同步设置' : '已切换为纯本地自动保存模式');
+      toast(token ? '已保存 GitHub 同步设置' : '已切换为双本地自动保存模式');
     }
 
     function togglePanel(which) {
-      const pExp = $('panelExport');
+      const pBak = $('panelBackup');
       const pSet = $('panelSettings');
-      if (which === 'export') {
+      if (which === 'backup') {
         pSet.classList.remove('show');
-        pExp.classList.toggle('show');
+        const opening = !pBak.classList.contains('show');
+        pBak.classList.toggle('show');
+        if (opening) renderSnapshots();
       } else {
-        pExp.classList.remove('show');
+        pBak.classList.remove('show');
         const s = getSettings();
         $('inpRepo').value = s.repo;
         $('inpToken').value = s.token;
@@ -335,10 +657,11 @@
     }
 
     function closePanels() {
-      $('panelExport').classList.remove('show');
+      $('panelBackup').classList.remove('show');
       $('panelSettings').classList.remove('show');
     }
 
+    // ---------- 撤销 / 前进 ----------
     function resetHistory(initialText) {
       historyStack = [initialText];
       historyIdx = 0;
@@ -396,9 +719,13 @@
     function persistDraftNow() {
       const ch = chapters[curIdx];
       if (!ch) return;
-      setLocalDraft(ch.file, editor.value);
+      writeDraftDual(ch.file, editor.value, Date.now());
+      updateWordCounts();
       updateStatus();
       renderChips();
+      if (isDirty(ch.file) && Date.now() - lastSnapAt > 60000) {
+        saveSnapshot(ch.file, editor.value, '自动备份');
+      }
     }
 
     function updateStatus(customText, cls) {
@@ -407,8 +734,14 @@
       const dirty = isDirty(ch.file);
       const st = $('saveStatus');
       st.className = 'sheet-status ' + (cls || (dirty ? 'dirty' : 'saved'));
-      st.textContent = customText || (dirty ? '本地已存 · 未同步云端' : '已保存');
-      $('bottomMeta').textContent = `${countChars(editor.value)} 字 · ${curIdx + 1}/${chapters.length}`;
+      if (customText) {
+        st.textContent = customText;
+      } else if (dirty) {
+        const rec = draftCache[ch.file];
+        st.textContent = `双本地已存 ${rec ? fmtTime(rec.updatedAt).slice(6) : ''} · 未同步`;
+      } else {
+        st.textContent = '已同步云端原稿';
+      }
     }
 
     function renderChips() {
@@ -431,17 +764,22 @@
         clearTimeout(historyTimer);
         historyTimer = null;
       }
-      persistDraftNow();
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+        persistDraftNow();
+      }
       curIdx = idx;
       const ch = chapters[curIdx];
-      localStorage.setItem(LS_CUR, ch.file);
-      const text = getLocalDraft(ch.file) ?? ch.content;
+      try { localStorage.setItem(LS_CUR, ch.file); } catch {}
+      const text = getDraftContent(ch.file) ?? ch.content;
       $('chTitle').textContent = ch.short;
       isProgrammatic = true;
       editor.value = text;
       isProgrammatic = false;
       resetHistory(text);
       renderChips();
+      updateWordCounts();
       updateStatus();
       $('btnPrev').disabled = curIdx === 0;
       $('btnNext').disabled = curIdx === chapters.length - 1;
@@ -469,19 +807,21 @@
         pushHistory(editor.value);
       }
       const normalized = editor.value.replace(/\r\n/g, '\n').replace(/\n+$/, '') + '\n';
-      localStorage.setItem(LS_PREFIX + ch.file, normalized);
+      writeDraftDual(ch.file, normalized, Date.now());
+      await saveSnapshot(ch.file, normalized, '手动保存');
 
       const s = getSettings();
       if (!s.token) {
-        updateStatus('已存本机（填Token可同步云端）', 'saved');
+        updateStatus(`双本地+快照已存 ${fmtTime(Date.now()).slice(6)}`, 'saved');
         renderChips();
-        toast('已保存到手机本地');
+        toast('已双写本地并留档快照');
         return;
       }
 
-      const btn = $('btnSave');
-      btn.disabled = true;
-      btn.textContent = '同步中…';
+      const bTop = $('btnSaveTop');
+      const bFlt = $('btnSaveFloat');
+      bTop.disabled = bFlt.disabled = true;
+      bTop.textContent = bFlt.textContent = '同步中…';
       try {
         const apiUrl = `https://api.github.com/repos/${s.repo}/contents/chapters/${encodeURIComponent(ch.file)}`;
         const headers = {
@@ -508,19 +848,20 @@
           throw new Error(err.message || `HTTP ${putRes.status}`);
         }
         ch.content = normalized;
-        localStorage.removeItem(LS_PREFIX + ch.file);
-        updateStatus('已同步至 GitHub', 'saved');
+        writeDraftDual(ch.file, normalized, Date.now());
+        updateStatus(`已同步云端 ${fmtTime(Date.now()).slice(6)}`, 'saved');
         renderChips();
-        toast('已保存到 GitHub');
+        toast('已双写本地并同步至 GitHub');
       } catch (e) {
-        updateStatus('已存本地 · 同步失败', 'dirty');
-        toast('网络不好已存本地：' + e.message);
+        updateStatus('双本地已存 · 云端同步失败', 'dirty');
+        toast('云端失败已双存本地：' + e.message);
       } finally {
-        btn.disabled = false;
-        btn.textContent = '保存';
+        bTop.disabled = bFlt.disabled = false;
+        bTop.textContent = bFlt.textContent = '保存';
       }
     }
 
+    // ---------- 导入 / 导出 / 复制 ----------
     async function copyChapter() {
       try {
         await navigator.clipboard.writeText(editor.value);
@@ -538,7 +879,7 @@
         toast('当前没有未同步的修改章节');
         return;
       }
-      const joined = dirtyList.map(c => getLocalDraft(c.file) || c.content).join('\n\n---\n\n');
+      const joined = dirtyList.map(c => getDraftContent(c.file) || c.content).join('\n\n---\n\n');
       try {
         await navigator.clipboard.writeText(joined);
         toast(`已复制 ${dirtyList.length} 个修改章`);
@@ -556,18 +897,65 @@
       a.download = ch.file;
       a.click();
       URL.revokeObjectURL(a.href);
-      toast('已开始下载 ' + ch.file);
+      toast('已下载 ' + ch.file);
+    }
+
+    function downloadBackupJson() {
+      const payload = {
+        book: '周景·万物加零',
+        exportedAt: Date.now(),
+        drafts: draftCache,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zhoujing_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('已导出全部改稿备份包');
+    }
+
+    function triggerImportJson() {
+      $('inpImport').click();
+    }
+
+    function handleImportJson(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          const drafts = data.drafts || {};
+          let count = 0;
+          for (const [fname, rec] of Object.entries(drafts)) {
+            if (rec && typeof rec.content === 'string') {
+              writeDraftDual(fname, rec.content, Number(rec.updatedAt) || Date.now());
+              await saveSnapshot(fname, rec.content, '导入备份');
+              count++;
+            }
+          }
+          selectChapter(curIdx);
+          closePanels();
+          toast(`已恢复 ${count} 章备份`);
+        } catch {
+          toast('备份文件格式不对');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
     }
 
     function resetCurrentToRemote() {
       const ch = chapters[curIdx];
       if (!ch) return;
-      localStorage.removeItem(LS_PREFIX + ch.file);
+      writeDraftDual(ch.file, ch.content, Date.now());
       isProgrammatic = true;
       editor.value = ch.content;
       isProgrammatic = false;
       resetHistory(ch.content);
-      updateStatus('已还原云端版本', 'saved');
+      updateWordCounts();
+      updateStatus('已还原云端原稿', 'saved');
       renderChips();
       autoGrow();
       closePanels();
@@ -587,20 +975,84 @@
         closePanels();
         toast('已拉取最新云端稿');
       } catch {
-        toast('当前网络不佳，继续使用本地缓存');
+        toast('网络不好，继续使用双本地缓存');
       }
     }
 
+    // ---------- 浮窗拖动 ----------
+    (function setupDockDrag() {
+      const dock = $('floatDock');
+      const grip = $('floatGrip');
+      try {
+        const saved = JSON.parse(localStorage.getItem(LS_DOCK) || 'null');
+        if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+          dock.style.left = Math.max(8, Math.min(window.innerWidth - 200, saved.left)) + 'px';
+          dock.style.top = Math.max(60, Math.min(window.innerHeight - 100, saved.top)) + 'px';
+          dock.style.right = 'auto';
+          dock.style.bottom = 'auto';
+        }
+      } catch {}
+
+      let dragging = false, startX = 0, startY = 0, origL = 0, origT = 0;
+      const start = (x, y) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true;
+        startX = x; startY = y;
+        origL = r.left; origT = r.top;
+        dock.style.right = 'auto';
+        dock.style.bottom = 'auto';
+        dock.style.left = origL + 'px';
+        dock.style.top = origT + 'px';
+      };
+      const move = (x, y) => {
+        if (!dragging) return;
+        const maxL = window.innerWidth - dock.offsetWidth - 6;
+        const maxT = window.innerHeight - dock.offsetHeight - 6;
+        const nl = Math.max(6, Math.min(maxL, origL + (x - startX)));
+        const nt = Math.max(6, Math.min(maxT, origT + (y - startY)));
+        dock.style.left = nl + 'px';
+        dock.style.top = nt + 'px';
+      };
+      const end = () => {
+        if (!dragging) return;
+        dragging = false;
+        const r = dock.getBoundingClientRect();
+        try { localStorage.setItem(LS_DOCK, JSON.stringify({ left: r.left, top: r.top })); } catch {}
+      };
+      grip.addEventListener('pointerdown', e => {
+        grip.setPointerCapture(e.pointerId);
+        start(e.clientX, e.clientY);
+      });
+      grip.addEventListener('pointermove', e => move(e.clientX, e.clientY));
+      grip.addEventListener('pointerup', end);
+      grip.addEventListener('pointercancel', end);
+    })();
+
+    // ---------- 输入监听 & 防丢强刷 ----------
     editor.addEventListener('input', () => {
       if (isProgrammatic) return;
       autoGrow();
+      updateWordCounts();
       clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(persistDraftNow, 250);
+      autoSaveTimer = setTimeout(persistDraftNow, 180);
       clearTimeout(historyTimer);
       historyTimer = setTimeout(() => {
         pushHistory(editor.value);
         historyTimer = null;
       }, 350);
+    });
+
+    function flushOnHide() {
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+      }
+      persistDraftNow();
+    }
+    window.addEventListener('pagehide', flushOnHide);
+    window.addEventListener('beforeunload', flushOnHide);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushOnHide();
     });
 
     editor.addEventListener('keydown', (e) => {
@@ -617,18 +1069,45 @@
 
     window.addEventListener('resize', autoGrow);
 
-    (function init() {
+    async function init() {
+      if (navigator.storage && navigator.storage.persist) {
+        try {
+          const ok = await navigator.storage.persist();
+          if (ok) $('persistHint').textContent = '已获浏览器持久化保护 + localStorage/IndexedDB 双写 + 自动历史快照，切换 App 强刷防丢。';
+        } catch {}
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      const savedFont = Number(localStorage.getItem(LS_FONT) || 0);
+      if (savedFont >= 13 && savedFont <= 28) applyFontSize(savedFont, false);
+      else {
+        const kvs = await idbGetAll('kv');
+        const kf = kvs.find(k => k.key === 'fontSize');
+        if (kf) applyFontSize(kf.val, false);
+        const ks = kvs.find(k => k.key === 'ghSettings');
+        if (ks && !localStorage.getItem(LS_SETTINGS)) {
+          try { localStorage.setItem(LS_SETTINGS, JSON.stringify(ks.val)); } catch {}
+        }
+      }
+
       const bundle = window.ZJ_CHAPTERS_BUNDLE || [];
       if (bundle.length) {
         chapters = bundle;
+        await loadAllDraftsDual();
         const savedFile = localStorage.getItem(LS_CUR);
         const found = savedFile ? chapters.findIndex(c => c.file === savedFile) : -1;
         curIdx = found >= 0 ? found : chapters.length - 1;
         selectChapter(curIdx);
       } else {
-        pullLatest();
+        await pullLatest();
+        await loadAllDraftsDual();
       }
-    })();
+    }
+
+    init();
   </script>
 </body>
 </html>
