@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#f7f4ee">
+  <title>《周景·万物加零》云端改稿</title>
+  <style>
+    :root {
+      --bg: #f7f4ee;
+      --paper: #fffdf9;
+      --ink: #221f1a;
+      --muted: #7a7267;
+      --line: #e4ddd0;
+      --accent: #2c6e49;
+      --accent-soft: #e6f2eb;
+      --warn: #b8621b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(247, 244, 238, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; margin-bottom: 8px;
+    }
+    .tool-left, .tool-right {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.2;
+      transition: background 0.12s, opacity 0.12s;
+    }
+    .icon-btn:active:not(:disabled) { transform: scale(0.97); }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .icon-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .icon-btn.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 6px 7px;
+    }
+    .chips {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+    .chip .dot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--warn); margin-left: 4px; vertical-align: middle;
+    }
+    main {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 12px 10px 88px;
+    }
+    .sheet {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px 28px;
+      min-height: calc(100vh - 170px);
+      box-shadow: 0 2px 12px rgba(34, 31, 26, 0.04);
+    }
+    .sheet-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .sheet-title {
+      font-size: 17px; font-weight: 700;
+    }
+    .sheet-status {
+      font-size: 12px; color: var(--muted); white-space: nowrap;
+    }
+    .sheet-status.dirty { color: var(--warn); font-weight: 600; }
+    .sheet-status.saved { color: var(--accent); }
+    .doc-editor {
+      width: 100%;
+      min-height: 68vh;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 17px;
+      line-height: 1.9;
+      letter-spacing: 0.2px;
+      padding: 0;
+      margin: 0;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .panel {
+      display: none;
+      margin-bottom: 12px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .panel.show { display: block; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    .panel p { margin: 6px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .panel input[type="password"], .panel input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+      margin: 6px 0;
+      background: #fff;
+    }
+    .panel-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+    }
+    .bottombar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(247, 244, 238, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .meta { font-size: 12.5px; color: var(--muted); text-align: center; }
+    .toast {
+      position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%);
+      background: rgba(34, 31, 26, 0.92);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.18s;
+      z-index: 60;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="toolbar">
+      <div class="tool-left">
+        <button class="icon-btn" id="btnUndo" onclick="undo()" disabled title="撤回 (Ctrl/Cmd+Z)">↶ 撤回</button>
+        <button class="icon-btn" id="btnRedo" onclick="redo()" disabled title="前进 (Ctrl/Cmd+Shift+Z)">↷ 前进</button>
+      </div>
+      <div class="tool-right">
+        <button class="icon-btn ghost" onclick="togglePanel('export')" title="导出或复制">导出</button>
+        <button class="icon-btn ghost" onclick="togglePanel('settings')" title="GitHub 同步设置">⚙</button>
+        <button class="icon-btn primary" id="btnSave" onclick="saveCurrent()">保存</button>
+      </div>
+    </div>
+    <div class="chips" id="chapterChips"></div>
+  </header>
+
+  <main>
+    <section class="panel" id="panelExport">
+      <h3>复制 / 导出改稿</h3>
+      <p>所有修改都会自动存在手机本地，断网也不会丢。你可以直接复制当前章，或导出全部已修改章节。</p>
+      <div class="panel-row">
+        <button class="icon-btn primary" onclick="copyChapter()">复制当前章</button>
+        <button class="icon-btn" onclick="copyAllDirty()">复制全部修改章</button>
+        <button class="icon-btn" onclick="downloadChapter()">下载当前章 .md</button>
+        <button class="icon-btn" onclick="resetCurrentToRemote()" style="color:#a93221;">还原当前章</button>
+        <button class="icon-btn ghost" onclick="closePanels()">收起</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panelSettings">
+      <h3>GitHub 直接同步（可选）</h3>
+      <p>填入一次 GitHub Fine-grained Token（仅勾选 <b>zhoujing-edit</b> 仓库的 Contents 读写权限），点右上角「保存」即可直接提交回 GitHub 原稿。</p>
+      <input type="text" id="inpRepo" placeholder="仓库，默认 Lisiyan-Cheer/zhoujing-edit">
+      <input type="password" id="inpToken" placeholder="粘贴 GitHub Token（只存在本机浏览器）">
+      <div class="panel-row">
+        <button class="icon-btn primary" onclick="saveSettings()">保存设置</button>
+        <button class="icon-btn" onclick="pullLatest()">拉取最新云端稿</button>
+        <button class="icon-btn ghost" onclick="closePanels()">收起</button>
+      </div>
+    </section>
+
+    <article class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="chTitle">加载中…</div>
+        <div class="sheet-status" id="saveStatus">—</div>
+      </div>
+      <textarea
+        class="doc-editor"
+        id="editor"
+        spellcheck="false"
+        placeholder="点这里直接改字，像写文档一样自然……"
+      ></textarea>
+    </article>
+  </main>
+
+  <nav class="bottombar">
+    <button class="icon-btn" id="btnPrev" onclick="stepChapter(-1)">← 上一章</button>
+    <div class="meta" id="bottomMeta">—</div>
+    <button class="icon-btn primary" id="btnNext" onclick="stepChapter(1)">下一章 →</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./chapters_bundle.js"></script>
+  <script>
+    const LS_PREFIX = 'zj_doc_v1_';
+    const LS_SETTINGS = 'zj_gh_settings_v1';
+    const LS_CUR = 'zj_doc_cur_file';
+    const DEFAULT_REPO = 'Lisiyan-Cheer/zhoujing-edit';
+
+    let chapters = []; // [{file, short, content}]
+    let curIdx = 0;
+    let historyStack = [];
+    let historyIdx = -1;
+    let historyTimer = null;
+    let autoSaveTimer = null;
+    let isProgrammatic = false;
+
+    const $ = id => document.getElementById(id);
+    const editor = $('editor');
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function countChars(text) {
+      return (text || '').replace(/\s+/g, '').length;
+    }
+
+    function autoGrow() {
+      const scrollY = window.scrollY;
+      editor.style.height = 'auto';
+      editor.style.height = Math.max(editor.scrollHeight + 40, window.innerHeight * 0.68) + 'px';
+      window.scrollTo(0, scrollY);
+    }
+
+    function getLocalDraft(file) {
+      return localStorage.getItem(LS_PREFIX + file);
+    }
+
+    function setLocalDraft(file, content) {
+      const remote = (chapters.find(c => c.file === file) || {}).content || '';
+      if (content === remote) {
+        localStorage.removeItem(LS_PREFIX + file);
+      } else {
+        localStorage.setItem(LS_PREFIX + file, content);
+      }
+    }
+
+    function isDirty(file) {
+      const d = getLocalDraft(file);
+      return d !== null && d !== ((chapters.find(c => c.file === file) || {}).content || '');
+    }
+
+    function getSettings() {
+      try {
+        const s = JSON.parse(localStorage.getItem(LS_SETTINGS) || '{}');
+        return { repo: s.repo || DEFAULT_REPO, token: s.token || '' };
+      } catch {
+        return { repo: DEFAULT_REPO, token: '' };
+      }
+    }
+
+    function saveSettings() {
+      const repo = $('inpRepo').value.trim() || DEFAULT_REPO;
+      const token = $('inpToken').value.trim();
+      localStorage.setItem(LS_SETTINGS, JSON.stringify({ repo, token }));
+      closePanels();
+      toast(token ? '已保存 GitHub 同步设置' : '已切换为纯本地自动保存模式');
+    }
+
+    function togglePanel(which) {
+      const pExp = $('panelExport');
+      const pSet = $('panelSettings');
+      if (which === 'export') {
+        pSet.classList.remove('show');
+        pExp.classList.toggle('show');
+      } else {
+        pExp.classList.remove('show');
+        const s = getSettings();
+        $('inpRepo').value = s.repo;
+        $('inpToken').value = s.token;
+        pSet.classList.toggle('show');
+      }
+    }
+
+    function closePanels() {
+      $('panelExport').classList.remove('show');
+      $('panelSettings').classList.remove('show');
+    }
+
+    function resetHistory(initialText) {
+      historyStack = [initialText];
+      historyIdx = 0;
+      updateHistoryButtons();
+    }
+
+    function pushHistory(text) {
+      if (historyStack[historyIdx] === text) return;
+      if (historyIdx < historyStack.length - 1) {
+        historyStack = historyStack.slice(0, historyIdx + 1);
+      }
+      historyStack.push(text);
+      if (historyStack.length > 200) {
+        historyStack.shift();
+      } else {
+        historyIdx++;
+      }
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      $('btnUndo').disabled = historyIdx <= 0;
+      $('btnRedo').disabled = historyIdx >= historyStack.length - 1;
+    }
+
+    function undo() {
+      if (historyTimer) {
+        clearTimeout(historyTimer);
+        historyTimer = null;
+        pushHistory(editor.value);
+      }
+      if (historyIdx <= 0) return;
+      historyIdx--;
+      isProgrammatic = true;
+      editor.value = historyStack[historyIdx];
+      isProgrammatic = false;
+      autoGrow();
+      persistDraftNow();
+      updateHistoryButtons();
+      toast('已撤回');
+    }
+
+    function redo() {
+      if (historyIdx >= historyStack.length - 1) return;
+      historyIdx++;
+      isProgrammatic = true;
+      editor.value = historyStack[historyIdx];
+      isProgrammatic = false;
+      autoGrow();
+      persistDraftNow();
+      updateHistoryButtons();
+      toast('已前进');
+    }
+
+    function persistDraftNow() {
+      const ch = chapters[curIdx];
+      if (!ch) return;
+      setLocalDraft(ch.file, editor.value);
+      updateStatus();
+      renderChips();
+    }
+
+    function updateStatus(customText, cls) {
+      const ch = chapters[curIdx];
+      if (!ch) return;
+      const dirty = isDirty(ch.file);
+      const st = $('saveStatus');
+      st.className = 'sheet-status ' + (cls || (dirty ? 'dirty' : 'saved'));
+      st.textContent = customText || (dirty ? '本地已存 · 未同步云端' : '已保存');
+      $('bottomMeta').textContent = `${countChars(editor.value)} 字 · ${curIdx + 1}/${chapters.length}`;
+    }
+
+    function renderChips() {
+      const box = $('chapterChips');
+      box.innerHTML = '';
+      chapters.forEach((ch, idx) => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (idx === curIdx ? ' active' : '');
+        b.innerHTML = ch.short + (isDirty(ch.file) ? '<span class="dot"></span>' : '');
+        b.onclick = () => selectChapter(idx);
+        box.appendChild(b);
+      });
+      const active = box.children[curIdx];
+      if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    function selectChapter(idx) {
+      if (idx < 0 || idx >= chapters.length) return;
+      if (historyTimer) {
+        clearTimeout(historyTimer);
+        historyTimer = null;
+      }
+      persistDraftNow();
+      curIdx = idx;
+      const ch = chapters[curIdx];
+      localStorage.setItem(LS_CUR, ch.file);
+      const text = getLocalDraft(ch.file) ?? ch.content;
+      $('chTitle').textContent = ch.short;
+      isProgrammatic = true;
+      editor.value = text;
+      isProgrammatic = false;
+      resetHistory(text);
+      renderChips();
+      updateStatus();
+      $('btnPrev').disabled = curIdx === 0;
+      $('btnNext').disabled = curIdx === chapters.length - 1;
+      autoGrow();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function stepChapter(delta) {
+      selectChapter(curIdx + delta);
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function saveCurrent() {
+      const ch = chapters[curIdx];
+      if (!ch) return;
+      if (historyTimer) {
+        clearTimeout(historyTimer);
+        historyTimer = null;
+        pushHistory(editor.value);
+      }
+      const normalized = editor.value.replace(/\r\n/g, '\n').replace(/\n+$/, '') + '\n';
+      localStorage.setItem(LS_PREFIX + ch.file, normalized);
+
+      const s = getSettings();
+      if (!s.token) {
+        updateStatus('已存本机（填Token可同步云端）', 'saved');
+        renderChips();
+        toast('已保存到手机本地');
+        return;
+      }
+
+      const btn = $('btnSave');
+      btn.disabled = true;
+      btn.textContent = '同步中…';
+      try {
+        const apiUrl = `https://api.github.com/repos/${s.repo}/contents/chapters/${encodeURIComponent(ch.file)}`;
+        const headers = {
+          'Authorization': `Bearer ${s.token}`,
+          'Accept': 'application/vnd.github+json',
+        };
+        let sha = null;
+        const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
+        if (getRes.ok) {
+          const meta = await getRes.json();
+          sha = meta.sha;
+        }
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `Edit ${ch.file} via mobile doc editor`,
+            content: utf8ToBase64(normalized),
+            ...(sha ? { sha } : {}),
+          }),
+        });
+        if (!putRes.ok) {
+          const err = await putRes.json().catch(() => ({}));
+          throw new Error(err.message || `HTTP ${putRes.status}`);
+        }
+        ch.content = normalized;
+        localStorage.removeItem(LS_PREFIX + ch.file);
+        updateStatus('已同步至 GitHub', 'saved');
+        renderChips();
+        toast('已保存到 GitHub');
+      } catch (e) {
+        updateStatus('已存本地 · 同步失败', 'dirty');
+        toast('网络不好已存本地：' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存';
+      }
+    }
+
+    async function copyChapter() {
+      try {
+        await navigator.clipboard.writeText(editor.value);
+        toast('已复制当前章');
+      } catch {
+        editor.select();
+        document.execCommand('copy');
+        toast('已复制当前章');
+      }
+    }
+
+    async function copyAllDirty() {
+      const dirtyList = chapters.filter(c => isDirty(c.file));
+      if (!dirtyList.length) {
+        toast('当前没有未同步的修改章节');
+        return;
+      }
+      const joined = dirtyList.map(c => getLocalDraft(c.file) || c.content).join('\n\n---\n\n');
+      try {
+        await navigator.clipboard.writeText(joined);
+        toast(`已复制 ${dirtyList.length} 个修改章`);
+      } catch {
+        toast('复制失败，请单独复制当前章');
+      }
+    }
+
+    function downloadChapter() {
+      const ch = chapters[curIdx];
+      if (!ch) return;
+      const blob = new Blob([editor.value], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = ch.file;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('已开始下载 ' + ch.file);
+    }
+
+    function resetCurrentToRemote() {
+      const ch = chapters[curIdx];
+      if (!ch) return;
+      localStorage.removeItem(LS_PREFIX + ch.file);
+      isProgrammatic = true;
+      editor.value = ch.content;
+      isProgrammatic = false;
+      resetHistory(ch.content);
+      updateStatus('已还原云端版本', 'saved');
+      renderChips();
+      autoGrow();
+      closePanels();
+      toast('已还原');
+    }
+
+    async function pullLatest() {
+      try {
+        const res = await fetch('./chapters.json?t=' + Date.now(), { cache: 'no-store' });
+        const list = await res.json();
+        const loaded = await Promise.all(list.map(async meta => {
+          const r = await fetch('./chapters/' + encodeURIComponent(meta.file) + '?t=' + Date.now(), { cache: 'no-store' });
+          return { ...meta, content: await r.text() };
+        }));
+        chapters = loaded;
+        selectChapter(Math.min(curIdx, chapters.length - 1));
+        closePanels();
+        toast('已拉取最新云端稿');
+      } catch {
+        toast('当前网络不佳，继续使用本地缓存');
+      }
+    }
+
+    editor.addEventListener('input', () => {
+      if (isProgrammatic) return;
+      autoGrow();
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(persistDraftNow, 250);
+      clearTimeout(historyTimer);
+      historyTimer = setTimeout(() => {
+        pushHistory(editor.value);
+        historyTimer = null;
+      }, 350);
+    });
+
+    editor.addEventListener('keydown', (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveCurrent();
+      }
+    });
+
+    window.addEventListener('resize', autoGrow);
+
+    (function init() {
+      const bundle = window.ZJ_CHAPTERS_BUNDLE || [];
+      if (bundle.length) {
+        chapters = bundle;
+        const savedFile = localStorage.getItem(LS_CUR);
+        const found = savedFile ? chapters.findIndex(c => c.file === savedFile) : -1;
+        curIdx = found >= 0 ? found : chapters.length - 1;
+        selectChapter(curIdx);
+      } else {
+        pullLatest();
+      }
+    })();
+  </script>
+</body>
+</html>
