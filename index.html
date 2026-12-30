@@ -403,11 +403,19 @@
       $('bottomMeta').textContent = `${n} 字 · ${curIdx + 1}/${chapters.length}`;
     }
 
+    let lastWinWidth = window.innerWidth;
+
     function autoGrow() {
-      const scrollY = window.scrollY;
+      const sheet = editor.closest('.sheet');
+      const prevSheetH = sheet ? sheet.offsetHeight : 0;
+      const prevH = editor.style.height;
+      if (sheet && prevSheetH) sheet.style.minHeight = prevSheetH + 'px';
       editor.style.height = 'auto';
-      editor.style.height = Math.max(editor.scrollHeight + 48, window.innerHeight * 0.68) + 'px';
-      window.scrollTo(0, scrollY);
+      const nextH = Math.max(editor.scrollHeight + 48, window.innerHeight * 0.68) + 'px';
+      editor.style.height = nextH;
+      if (sheet) sheet.style.minHeight = '';
+      // 仅在高度真的变小且非初始化时避免无意义滚动干扰，不再强行 window.scrollTo
+      void prevH;
     }
 
     // ---------- 字号调节 ----------
@@ -751,7 +759,9 @@
         const b = document.createElement('button');
         b.className = 'chip' + (idx === curIdx ? ' active' : '');
         b.innerHTML = ch.short + (isDirty(ch.file) ? '<span class="dot"></span>' : '');
-        b.onclick = () => selectChapter(idx);
+        b.onclick = () => {
+          if (idx !== curIdx) selectChapter(idx);
+        };
         box.appendChild(b);
       });
       const active = box.children[curIdx];
@@ -1067,7 +1077,12 @@
       }
     });
 
-    window.addEventListener('resize', autoGrow);
+    window.addEventListener('resize', () => {
+      if (window.innerWidth !== lastWinWidth) {
+        lastWinWidth = window.innerWidth;
+        autoGrow();
+      }
+    });
 
     async function init() {
       if (navigator.storage && navigator.storage.persist) {
